@@ -1,1 +1,68 @@
-# Audi_A1_Price
+# Audi A1 Price Prediction
+
+Predicts the resale price of a used Audi A1 from its listing attributes,
+using linear models. Built while learning linear regression, Ridge/Lasso
+regularization, and SHAP explainability.
+
+## Data
+
+`Audi_A1_listings.csv` — 471 used Audi A1 listings scraped from
+AutoTrader (UK). Each row is one listing with:
+
+- `Year`: registration year
+- `Mileage(miles)`: total mileage
+- `Engine`: engine size in litres
+- `PS`: horsepower (Pferdestärke)
+- `Transmission`: Manual / Automatic
+- `Fuel`: Petrol / Diesel
+- `Number_of_Owners`: previous owners
+- `Price(£)`: asking price — the prediction target
+
+(`Type` is dropped — every row is `Hatchback`, so it carries no
+information. `href` and the pre-computed rank columns are scraping
+artifacts, not model features.)
+
+## Approach
+
+1. Clean the data (numeric `Engine`, one-hot encode `Transmission`/`Fuel`).
+2. Split into train/test (70/30) so performance is measured on listings
+   the model hasn't seen — the original version trained and scored on
+   the same data, which only measures memorization.
+3. Fit and compare three linear models:
+   - **Linear Regression** — plain OLS.
+   - **Ridge** — L2-regularized, shrinks large coefficients. Useful here
+     since `Year`, `Mileage`, and `Engine` are correlated with each other.
+   - **Lasso** — L1-regularized, can zero out irrelevant features.
+4. Evaluate each on the test set with MSE, RMSE, MAE, and R².
+5. Use SHAP to explain the best model — which features actually move
+   the predicted price, and by how much.
+6. Predict the price of an example car.
+
+## Results
+
+On the held-out test set:
+
+| Model              | RMSE (£) | MAE (£) | R²     |
+|---------------------|---------:|--------:|-------:|
+| Linear Regression    |   1486.2 |  1208.1 | 0.8963 |
+| Ridge Regression      |   1493.2 |  1210.6 | 0.8953 |
+| Lasso Regression      |   1487.4 |  1208.4 | 0.8961 |
+
+Linear Regression performs best here — the multicollinearity between
+features isn't severe enough for regularization to make a real
+difference, but comparing all three is what confirms that honestly
+instead of assuming it.
+
+SHAP shows `Year` and `Mileage(miles)` are by far the biggest drivers of
+predicted price, followed by transmission type and horsepower —
+consistent with how used cars are actually priced.
+
+## Run it
+
+```bash
+pip3 install numpy pandas matplotlib shap scikit-learn
+python3 audi_a1_pandas.py
+```
+
+Produces a model comparison table, a SHAP feature importance plot
+(`audi_shap_importance.png`), and a price prediction for an example car.
