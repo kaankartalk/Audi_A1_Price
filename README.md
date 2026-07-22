@@ -4,6 +4,9 @@ Predicts the resale price of a used Audi A1 from its listing attributes,
 using linear models. Built while learning linear regression, Ridge/Lasso
 regularization, and SHAP explainability.
 
+**Live demo:** [kaankartalk.github.io/Audi_A1_Price](https://kaankartalk.github.io/Audi_A1_Price/)
+— enter a car's year, mileage, engine, horsepower, transmission, and
+fuel type to get an instant price estimate from the trained model.
 ## Data
 
 `Audi_A1_listings.csv` — 471 used Audi A1 listings scraped from
