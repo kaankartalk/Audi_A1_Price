@@ -7,10 +7,12 @@ Predicts the resale price of a used Audi A1 from listing attributes
 number of owners), using and comparing Linear, Ridge, and Lasso
 regression, with SHAP explainability to see what actually drives price.
 """
-
+# %% [markdown]
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
+import statsmodels.api as sm
+from sklearn.preprocessing import StandardScaler
 import shap
 from sklearn.linear_model import LinearRegression, Ridge, Lasso
 from sklearn.model_selection import train_test_split
@@ -157,20 +159,98 @@ prediction. The bar plot below ranks features by their average
 absolute impact across all test listings.
 """
 
-explainer = shap.Explainer(best_model, X_train)
-shap_values = explainer(X_test)
-shap_values.feature_names = feature_names
+explainer_lr = shap.Explainer(models["Linear Regression"], X_train)
+shap_values_lr = explainer_lr(X_test)
+shap_values_lr.feature_names = feature_names
 
-plt.figure(figsize=(8, 5))
-shap.plots.bar(shap_values, show=False)
-plt.title(f"SHAP Feature Importance – {best_name}")
+explainer_ridge = shap.Explainer(models["Ridge Regression"], X_train)
+shap_values_ridge = explainer_ridge(X_test)
+shap_values_ridge.feature_names = feature_names
+
+plt.figure(figsize=(15, 12))
+
+plt.subplot(2, 2, 1)
+shap.plots.bar(shap_values_lr, show=False)
+plt.title("SHAP Feature Importance – Linear Regression")
+plt.gca().set_xlabel("Mean Absolute SHAP Value (£)")
+
+plt.subplot(2, 2, 2)
+shap.plots.bar(shap_values_ridge, show=False)
+plt.title("SHAP Feature Importance – Ridge Regression")
+plt.gca().set_xlabel("Mean Absolute SHAP Value (£)")
+
+plt.subplot(2, 2, 3)
+shap.plots.beeswarm(shap_values_lr, show=False)
+plt.title("SHAP Beeswarm – Linear Regression")
+
+plt.subplot(2, 2, 4)
+shap.plots.beeswarm(shap_values_ridge, show=False)
+plt.title("SHAP Beeswarm – Ridge Regression")
+
 plt.tight_layout()
 plt.savefig("audi_shap_importance.png")
 plt.show()
+# %% [markdown]
 
 # %% [markdown]
 """
-## 8. Predict a specific car
+## 8. Standardized coefficients with 95% confidence intervals
+
+Raw coefficients aren't comparable across features with different
+scales — `Mileage`'s coefficient is "£ per mile" while `PS`'s is
+"£ per horsepower." Standardizing every feature (mean 0, std 1) puts
+them all on the same scale: "£ per one standard-deviation change,"
+directly comparable. This also lets us build a 95% confidence
+interval per feature via `statsmodels` (scikit-learn's
+LinearRegression doesn't report standard errors, so it can't).
+"""
+
+#X_scaled = pd.DataFrame(
+ #   StandardScaler().fit_transform(X), columns=feature_names
+#)
+
+X_scaled = pd.DataFrame(X, columns=feature_names)
+
+X_sm = sm.add_constant(X_scaled)
+ols_model = sm.OLS(y, X_sm).fit()
+
+coefs = ols_model.params.drop("const")
+ci = ols_model.conf_int(alpha=0.05).drop("const")
+ci.columns = ["lower", "upper"]
+
+order = coefs.abs().sort_values().index
+coefs = coefs.loc[order]
+lower = ci["lower"].loc[order]
+upper = ci["upper"].loc[order]
+err_lo = (coefs - lower).values
+err_hi = (upper - coefs).values
+
+significant = (lower > 0) | (upper < 0)
+colors = np.where(significant, "#ff2d78", "#9aa0aa")
+
+fig, ax = plt.subplots(figsize=(8, 5))
+for i, f in enumerate(order):
+    ax.errorbar(
+        coefs[f], i, xerr=[[err_lo[i]], [err_hi[i]]], fmt="o",
+        color=colors[i], ecolor=colors[i], capsize=4, markersize=7
+    )
+
+ax.axvline(0, color="black", linewidth=0.8, linestyle="--")
+ax.set_yticks(range(len(coefs)))
+ax.set_yticklabels(order)
+ax.set_xlabel(
+    "Standardized coefficient (£ per 1 std dev change), 95% CI"
+)
+ax.set_title("Linear Regression Coefficients (Standardized Features)")
+plt.tight_layout()
+plt.savefig("audi_coef_ci.png")
+plt.show()
+
+
+
+# %% [markdown]
+"""
+## 9. Predict a specific car
 
 Same example as the original notebook — a 2019 Audi A1, 40,000 miles,
 1.6L engine, 110 PS, one owner — but now using whichever model actually
