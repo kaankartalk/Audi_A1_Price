@@ -4,6 +4,10 @@ Predicts the resale price of a used Audi A1 from its listing attributes,
 using linear models. Built while learning linear regression, Ridge/Lasso
 regularization, and SHAP explainability.
 
+**Live demo:** [kaankartalk.github.io/Audi_A1_Price](https://kaankartalk.github.io/Audi_A1_Price/)
+— enter a car's year, mileage, engine, horsepower, transmission, and
+fuel type to get an instant price estimate from the trained model.
+
 ## Data
 
 `Audi_A1_listings.csv` — 471 used Audi A1 listings scraped from
@@ -66,11 +70,10 @@ on price isn't statistically significant.
 
 ## Try it
 
-`index.html` is a static price calculator with the trained Linear
-Regression coefficients hardcoded in — open it in a browser, enter a
-car's year, mileage, engine, horsepower, owners, transmission, and
-fuel type, and it estimates a resale price instantly, no server or
-Python required.
+`index.html` — the code behind the live demo linked above — is a
+static price calculator with the trained Linear Regression
+coefficients hardcoded in. Open it directly in a browser to run it
+locally, no server or Python required.
 
 ## Run it
 
@@ -80,6 +83,6 @@ python3 audi_a1_pandas.py
 ```
 
 Produces a model comparison table, a SHAP feature importance plot
-(`audi_shap_importance.png`), a standardized-coefficient plot with
-confidence intervals (`audi_coef_ci.png`), and a price prediction for
-an example car.
+(`audi_shap_importance.png`), a coefficient plot with confidence
+intervals (`audi_coef_ci.png`), and a price prediction for an example
+car.
